@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "agentsphere",
   "version": "1.0.0",
   "private": true,
@@ -17,5 +17,8 @@
   },
   "devDependencies": {
     "concurrently": "^9.2.1"
+  },
+  "dependencies": {
+    "multer": "^2.5.0"
   }
 }

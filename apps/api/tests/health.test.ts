@@ -1,4 +1,4 @@
-﻿import request from "supertest";
+import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../src/lib/prisma";
 import app from "../src/app";
@@ -23,7 +23,7 @@ describe("AgentSphere API - PostgreSQL integration", () => {
     const response = await request(app).get("/api/v1/agents");
 
     expect(response.status).toBe(401);
-    expect(response.body.error.code).toBe("WORKSPACE_REQUIRED");
+    expect(response.body.error.code).toBe("AUTHENTICATION_REQUIRED");
   });
 
   it("creates and lists workspace agents from PostgreSQL", async () => {

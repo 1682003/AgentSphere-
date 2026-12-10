@@ -1,4 +1,4 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -10,6 +10,8 @@ import multer from "multer";
 import { Prisma } from "@prisma/client";
 import { requestContext } from "./middleware/request-context";
 import { apiRateLimit } from "./middleware/rate-limit";
+import { authenticateRequest, requireRole } from "./middleware/auth";
+import authRouter from "./routes-auth";
 import { ensureWorkspace } from "./repositories/workspace.repository";
 import {
   listAgents,
@@ -38,6 +40,7 @@ import {
   validateBody
 } from "./validation/schemas";
 
+dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 const app = express();
 
 app.disable("x-powered-by");
@@ -60,30 +63,13 @@ function workspaceId(req: express.Request): string | null {
   return value;
 }
 
-// Workspace existence is guaranteed before any tenant-scoped request.
+app.use("/api/v1/auth", authRouter);
+
+// Authenticated identity determines tenant access.
 app.use("/api/v1", (req, res, next) => {
   if (req.path === "/health" || req.path === "/") return next();
-
-  const workspace = workspaceId(req);
-
-  if (!workspace) {
-    return res.status(401).json({
-      success: false,
-      error: {
-        code: "WORKSPACE_REQUIRED",
-        message: "A valid x-workspace-id header is required."
-      }
-    });
-  }
-
-  ensureWorkspace(workspace)
-    .then(() => {
-      res.locals.workspaceId = workspace;
-      next();
-    })
-    .catch(next);
+  return authenticateRequest(req, res, next);
 });
-
 function asyncRoute(
   handler: (
     req: express.Request,
@@ -129,7 +115,7 @@ router.get("/agents", asyncRoute(async (_req, res) => {
   res.json({ success: true, data });
 }));
 
-router.post("/agents", validateBody(agentCreateSchema), asyncRoute(async (req, res) => {
+router.post("/agents", requireRole("owner", "admin"), validateBody(agentCreateSchema), asyncRoute(async (req, res) => {
   const data = await createAgent({
     workspaceId: res.locals.workspaceId as string,
     name: req.body.name,
@@ -140,7 +126,7 @@ router.post("/agents", validateBody(agentCreateSchema), asyncRoute(async (req, r
   res.status(201).json({ success: true, data });
 }));
 
-router.patch("/agents/:id", validateBody(agentUpdateSchema), asyncRoute(async (req, res) => {
+router.patch("/agents/:id", requireRole("owner", "admin"), validateBody(agentUpdateSchema), asyncRoute(async (req, res) => {
   const workspace = res.locals.workspaceId as string;
 
   const data = await updateAgent(workspace, String(req.params.id), {
@@ -159,7 +145,7 @@ router.patch("/agents/:id", validateBody(agentUpdateSchema), asyncRoute(async (r
   res.json({ success: true, data });
 }));
 
-router.delete("/agents/:id", asyncRoute(async (req, res) => {
+router.delete("/agents/:id", requireRole("owner", "admin"), asyncRoute(async (req, res) => {
   const result = await deleteAgent(
     res.locals.workspaceId as string,
     String(req.params.id)
@@ -180,7 +166,7 @@ router.get("/workflows", asyncRoute(async (_req, res) => {
   res.json({ success: true, data });
 }));
 
-router.post("/workflows", validateBody(workflowCreateSchema), asyncRoute(async (req, res) => {
+router.post("/workflows", requireRole("owner", "admin"), validateBody(workflowCreateSchema), asyncRoute(async (req, res) => {
   const data = await createWorkflow({
     workspaceId: res.locals.workspaceId as string,
     name: req.body.name,
@@ -195,7 +181,7 @@ router.get("/tools", asyncRoute(async (_req, res) => {
   res.json({ success: true, data });
 }));
 
-router.post("/tools", validateBody(toolCreateSchema), asyncRoute(async (req, res) => {
+router.post("/tools", requireRole("owner", "admin"), validateBody(toolCreateSchema), asyncRoute(async (req, res) => {
   const data = await createTool({
     workspaceId: res.locals.workspaceId as string,
     name: req.body.name,
@@ -216,7 +202,7 @@ router.get("/executions", asyncRoute(async (_req, res) => {
   res.json({ success: true, data });
 }));
 
-router.post("/executions", validateBody(executionCreateSchema), asyncRoute(async (req, res) => {
+router.post("/executions", requireRole("owner", "admin"), validateBody(executionCreateSchema), asyncRoute(async (req, res) => {
   const workspace = res.locals.workspaceId as string;
   const prompt = req.body.prompt.trim();
   const agentId = req.body.agentId;
@@ -276,7 +262,7 @@ const upload = multer({
   }
 });
 
-router.post("/knowledge/upload", (req, res, next) => {
+router.post("/knowledge/upload", requireRole("owner", "admin"), (req, res, next) => {
   upload.single("file")(req, res, async (error: unknown) => {
     if (error) {
       const message = error instanceof Error ? error.message : "Upload failed.";

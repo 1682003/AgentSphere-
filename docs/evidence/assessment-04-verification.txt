@@ -1,0 +1,60 @@
+﻿ASSESSMENT 04 – AI PLATFORM SECURITY
+Project: AgentSphere
+Verification date: 2026-12-10
+
+1. JWT ENVIRONMENT
+Command:
+npx vitest run tests/jwt-env-diagnostic.test.ts --no-file-parallelism
+
+Result:
+PASS
+JWT_ACCESS_SECRET: CONFIGURED
+JWT_REFRESH_SECRET: CONFIGURED
+
+Only configuration status and secret lengths were checked.
+Secret values were not printed.
+
+2. API AUTOMATED TESTS
+Command:
+npm run test --workspace=@agentsphere/api
+
+Result:
+PASS
+Test Files: 4 passed (4)
+Tests: 38 passed (38)
+
+The database architecture suite intentionally checks rejection
+of invalid foreign-key references. Its expected constraint error
+does not represent a failed test.
+
+3. API BUILD
+Command:
+npm run build --workspace=@agentsphere/api
+
+Result:
+PASS
+TypeScript compilation completed successfully.
+
+4. DATABASE MIGRATION STATUS
+Command:
+npm run db:status --workspace=@agentsphere/api
+
+Result:
+PASS
+2 migrations found.
+Database schema is up to date.
+
+5. SECURITY CONFIGURATION
+- JWT access and refresh secrets configured in root .env.
+- Root .env must remain excluded from Git.
+- Refresh-token persistence migration applied.
+- Authentication middleware and protected API routes implemented.
+
+6. KNOWN LIMITATIONS
+- No access-token denylist.
+- Refresh tokens are returned in API responses, not secure HttpOnly cookies.
+- Rate limiting is not distributed.
+- No documented JWT rotation procedure.
+- Production security review and penetration testing remain outstanding.
+
+Evidence reflects the checks actually executed.

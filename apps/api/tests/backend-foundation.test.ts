@@ -1,12 +1,17 @@
-﻿import request from "supertest";
+import request from "supertest";
 import { describe, expect, it } from "vitest";
 import app from "../src/app";
+import { prisma } from "../src/lib/prisma";
+import { beforeEach } from "vitest";
 
 const headers = {
   "x-workspace-id": "assessment02"
 };
 
 describe("Assessment 02 - Backend foundation", () => {
+  beforeEach(async () => {
+    await prisma.workspace.deleteMany({ where: { id: "assessment02" } });
+  });
   it("generates a request ID for API requests", async () => {
     const response = await request(app)
       .get("/api/v1/health");

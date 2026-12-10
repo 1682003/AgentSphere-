@@ -1,4 +1,4 @@
-﻿services:
+services:
   postgres:
     image: postgres:16-alpine
     container_name: agentsphere-postgres
@@ -8,7 +8,7 @@
       POSTGRES_USER: ${POSTGRES_USER:-agentsphere}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_THIS_LOCAL_PASSWORD}
     ports:
-      - "55432:5432"
+      - "55433:5432"
     volumes:
       - agentsphere_postgres_data:/var/lib/postgresql/data
     healthcheck:

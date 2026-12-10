@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Workspace {
+  id        String   @id
+  name      String   @default("Default Workspace")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users       User[]
+  agents      Agent[]
+  workflows   Workflow[]
+  tools       Tool[]
+  documents   KnowledgeDocument[]
+  executions  Execution[]
+
+  @@map("workspaces")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  workspaceId  String
+  email        String
+  name         String?
+  role         String   @default("member")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, email])
+  @@index([workspaceId])
+  @@map("users")
+}
+
+model Agent {
+  id           String   @id @default(uuid()) @db.Uuid
+  workspaceId  String
+  name         String   @db.VarChar(100)
+  instructions String   @db.Text
+  model        String   @default("mock-model") @db.VarChar(100)
+  status       String   @default("active") @db.VarChar(30)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workspace  Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  executions Execution[]
+
+  @@index([workspaceId])
+  @@index([workspaceId, status])
+  @@map("agents")
+}
+
+model Workflow {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String
+  name        String   @db.VarChar(100)
+  steps       Json
+  status      String   @default("draft") @db.VarChar(30)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@map("workflows")
+}
+
+model Tool {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String
+  name        String   @db.VarChar(100)
+  description String   @default("") @db.VarChar(500)
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([workspaceId, enabled])
+  @@map("tools")
+}
+
+model KnowledgeDocument {
+  id           String   @id @default(uuid()) @db.Uuid
+  workspaceId  String
+  originalName String
+  storedName   String   @unique
+  mimeType     String
+  size         Int
+  status       String   @default("uploaded")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  chunks    DocumentChunk[]
+
+  @@index([workspaceId])
+  @@map("knowledge_documents")
+}
+
+model DocumentChunk {
+  id         String   @id @default(uuid()) @db.Uuid
+  documentId String   @db.Uuid
+  chunkIndex Int
+  content    String   @db.Text
+  embedding  Float[]  @default([])
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  document KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, chunkIndex])
+  @@index([documentId])
+  @@map("document_chunks")
+}
+
+model Execution {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String
+  agentId     String?  @db.Uuid
+  agentName   String
+  prompt      String   @db.Text
+  output      String   @db.Text
+  status      String   @default("completed") @db.VarChar(30)
+  trace       Json
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  agent     Agent?     @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+  @@index([workspaceId, createdAt])
+  @@index([agentId])
+  @@map("executions")
+}

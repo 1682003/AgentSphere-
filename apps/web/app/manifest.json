@@ -1,0 +1,7 @@
+﻿{
+  "name": "agentsphere-web",
+  "short_name": "AgentSphere",
+  "description": "AI Agent and Workflow Automation Platform",
+  "start_url": "/",
+  "display": "standalone"
+}

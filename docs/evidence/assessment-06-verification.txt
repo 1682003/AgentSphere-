@@ -1,0 +1,62 @@
+﻿# Assessment 06 — Verification Evidence
+
+Project: AgentSphere
+Assessment: FastAPI Model Gateway
+
+## Automated tests
+Command:
+python -m pytest services/inference/tests -v
+
+Verified result:
+18 passed, 0 failed, 0 skipped.
+
+One Starlette/AnyIO deprecation warning was reported.
+
+## Static verification
+- Python compileall: passed.
+- Git whitespace validation: passed.
+
+## Live HTTP verification
+Gateway:
+http://127.0.0.1:8012
+
+Verified:
+- GET /health returned status "ok".
+- GET /health/providers returned both mock providers as healthy.
+- GET /openapi.json exposed the expected API routes.
+- POST /v1/chat/completions returned HTTP 200.
+- Empty messages returned HTTP 422.
+- Unknown request fields returned HTTP 422.
+- Unsupported model returned HTTP 400.
+- Request ID response header was present.
+- Streaming completion returned HTTP 200.
+- Streaming response used text/event-stream.
+- SSE chunks and data: [DONE] were received.
+- Usage ledger recorded completion and streaming requests.
+- Usage ledger reported process-memory storage.
+
+## Authentication verification
+A separate Python process verified that production configuration
+without MODEL_GATEWAY_SERVICE_TOKEN fails closed with HTTP 503.
+
+The development-mode HTTP API was tested locally without a service token.
+
+## Provider fallback
+Automated tests cover primary-provider failure and fallback behavior.
+A live HTTP fallback failure-injection test was not performed.
+
+## Limitations
+- Both configured providers are mock implementations.
+- No real external AI provider is connected.
+- Usage accounting is process-local and resets on restart.
+- Token counts are estimates.
+- No tenant-level authorization or quotas.
+- No distributed rate limiting.
+- No durable billing records.
+- Real provider integration remains future work.
+
+## Assessment conclusion
+The FastAPI gateway implementation and its documented local verification
+are complete for the current mock-provider scope.
+
+This is not production-ready real AI inference infrastructure.

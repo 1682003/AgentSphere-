@@ -1,0 +1,4 @@
+﻿name,role,description
+Agent Builder,AI Builder,Creates and configures AI agents
+Workflow Operator,Operator,Executes and monitors workflows
+Auditor,Auditor,Reviews execution and audit records

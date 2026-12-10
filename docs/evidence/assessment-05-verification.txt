@@ -1,0 +1,54 @@
+﻿AGENTSPHERE - ASSESSMENT 05 VERIFICATION
+========================================
+
+Assessment: Python Document Pipeline
+Verification date: 2026-12-11 00:31:32
+
+AUTOMATED TESTS
+---------------
+Document pipeline tests: 17 passed, 0 failed.
+Existing inference regression tests: 3 passed, 0 failed.
+
+BENCHMARK
+---------
+Input size: 2,730,000 bytes.
+Input characters: 2,729,999.
+Chunks generated: 3,244.
+Processing time: 2.3016 seconds.
+Measured throughput: 1,186,154.22 bytes/second.
+
+LIVE API TESTS
+--------------
+Health endpoint: passed.
+OpenAPI route inspection: passed.
+Unauthenticated ingestion: HTTP 401.
+TXT ingestion: HTTP 200.
+Repeated TXT ingestion: HTTP 200; status skipped.
+JSON ingestion: HTTP 200.
+CSV ingestion: HTTP 200.
+
+RUNTIME STORAGE
+---------------
+Manifest status: Present; excluded from Git
+
+IMPORTANT IMPLEMENTATION LIMITATIONS
+-------------------------------------
+1. Hash-based embeddings are deterministic feature vectors, not semantic
+   embeddings from an AI model.
+2. The current manifest repository is JSON-file based, not PostgreSQL.
+3. PDF and DOCX extraction are not currently supported.
+4. The ingestion API accepts tenant_id from the request. The internal
+   service token authenticates the caller but does not independently prove
+   that the caller is authorized for that tenant.
+5. Production deployment requires trusted service-to-service authorization,
+   durable shared storage, and appropriate tenant authorization.
+6. The benchmark is a local pipeline benchmark, not a production load test.
+
+CONCLUSION
+----------
+The implemented document pipeline passed its automated tests, benchmark,
+and the recorded TXT, JSON, CSV, authentication, and idempotency smoke tests.
+
+This is a verified assessment implementation with documented limitations.
+It is not claimed to be a fully production-ready document retrieval system.
+

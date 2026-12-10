@@ -1,0 +1,74 @@
+﻿{
+    "assessment":  "05 - Python Document Pipeline",
+    "verified_at":  "2026-12-11T00:29:47.2220709+05:30",
+    "results":  [
+                    {
+                        "input":  "sample-knowledge.txt",
+                        "status":  "completed",
+                        "metadata":  {
+                                         "tenant_id":  "assessment05-tenant",
+                                         "document_id":  "assessment05-txt-001",
+                                         "filename":  "sample-knowledge.txt",
+                                         "extension":  ".txt",
+                                         "content_sha256":  "106f429c2f5eb127da9723b926ee5b46794fa5bc1ce3bab62cc58aed0329c3ff",
+                                         "content_bytes":  496,
+                                         "character_count":  491,
+                                         "chunk_count":  1,
+                                         "pipeline_version":  "1.0.0"
+                                     },
+                        "chunks":  [
+                                       {
+                                           "chunk_id":  "6b871b43-86f6-5729-925f-e69e46499b96",
+                                           "index":  0,
+                                           "character_count":  491
+                                       }
+                                   ]
+                    },
+                    {
+                        "input":  "sample-knowledge.txt (repeat request)",
+                        "status":  "skipped",
+                        "message":  "Document content and pipeline version are unchanged.",
+                        "metadata":  {
+                                         "tenant_id":  "assessment05-tenant",
+                                         "document_id":  "assessment05-txt-001",
+                                         "filename":  "sample-knowledge.txt",
+                                         "extension":  ".txt",
+                                         "content_sha256":  "106f429c2f5eb127da9723b926ee5b46794fa5bc1ce3bab62cc58aed0329c3ff",
+                                         "content_bytes":  496,
+                                         "character_count":  491,
+                                         "chunk_count":  1,
+                                         "pipeline_version":  "1.0.0"
+                                     }
+                    },
+                    {
+                        "input":  "sample-knowledge.json",
+                        "status":  "completed",
+                        "metadata":  {
+                                         "tenant_id":  "assessment05-tenant",
+                                         "document_id":  "assessment05-json-001",
+                                         "filename":  "sample-knowledge.json",
+                                         "extension":  ".json",
+                                         "content_sha256":  "4978a6be316e5abf582c343ab4797a113cb9e358454f9d85938b91d6e8c52a08",
+                                         "content_bytes":  199,
+                                         "character_count":  194,
+                                         "chunk_count":  1,
+                                         "pipeline_version":  "1.0.0"
+                                     }
+                    },
+                    {
+                        "input":  "sample-knowledge.csv",
+                        "status":  "completed",
+                        "metadata":  {
+                                         "tenant_id":  "assessment05-tenant",
+                                         "document_id":  "assessment05-csv-001",
+                                         "filename":  "sample-knowledge.csv",
+                                         "extension":  ".csv",
+                                         "content_sha256":  "5c0e72415ca2afe86aef22461547dd719bb60fdcaa0a5f7ac10956e00d2a4aaa",
+                                         "content_bytes":  195,
+                                         "character_count":  261,
+                                         "chunk_count":  1,
+                                         "pipeline_version":  "1.0.0"
+                                     }
+                    }
+                ]
+}

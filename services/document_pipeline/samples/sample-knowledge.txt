@@ -1,0 +1,10 @@
+﻿AgentSphere is a multi-tenant AI agent and workflow automation platform.
+
+Organizations can configure AI agents, prompts, tools, knowledge sources,
+workflow steps, model providers, usage limits, and human approval.
+
+Document ingestion validates files, extracts text, creates chunks,
+generates embeddings through a provider interface, and records ingestion status.
+
+Tenant isolation is mandatory. A tenant must never access another tenant's
+documents, chunks, embeddings, or execution traces.

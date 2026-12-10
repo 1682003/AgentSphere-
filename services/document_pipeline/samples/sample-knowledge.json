@@ -1,0 +1,11 @@
+﻿{
+  "title": "AgentSphere Knowledge Base",
+  "category": "platform",
+  "version": 1,
+  "topics": [
+    "multi-tenancy",
+    "document-ingestion",
+    "retrieval",
+    "workflow-automation"
+  ]
+}

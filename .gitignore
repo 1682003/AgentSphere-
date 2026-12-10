@@ -32,3 +32,8 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+
+# AgentSphere document pipeline runtime data
+services/document_pipeline/storage/
+services/document_pipeline/**/__pycache__/
+services/document_pipeline/.pytest_cache/

@@ -1,4 +1,4 @@
-﻿import "dotenv/config";
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -7,10 +7,22 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import multer from "multer";
+import { requestContext } from "./middleware/request-context";
+import { apiRateLimit } from "./middleware/rate-limit";
+import {
+  agentCreateSchema,
+  agentUpdateSchema,
+  workflowCreateSchema,
+  toolCreateSchema,
+  executionCreateSchema,
+  validateBody
+} from "./validation/schemas";
 
 const app = express();
 
 app.disable("x-powered-by");
+app.use(requestContext);
+app.use(apiRateLimit);
 app.use(helmet());
 app.use(cors({
   origin: process.env.WEB_ORIGIN || "http://localhost:3300",
@@ -149,7 +161,7 @@ function createRouter() {
     });
   }
 
-  router.post("/agents", (req, res) => {
+  router.post("/agents", validateBody(agentCreateSchema), (req, res) => {
     const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
     const instructions = typeof req.body.instructions === "string"
       ? req.body.instructions.trim()
@@ -179,7 +191,7 @@ function createRouter() {
     res.status(201).json({ success: true, data: agent });
   });
 
-  router.patch("/agents/:id", (req, res) => {
+  router.patch("/agents/:id", validateBody(agentUpdateSchema), (req, res) => {
     const store = readStore();
     const workspace = res.locals.workspaceId as string;
     const agent = store.agents.find(x => x.id === req.params.id && scoped(x, workspace));
@@ -231,7 +243,7 @@ function createRouter() {
     res.json({ success: true });
   });
 
-  router.post("/workflows", (req, res) => {
+  router.post("/workflows", validateBody(workflowCreateSchema), (req, res) => {
     const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
     const steps = Array.isArray(req.body.steps) ? req.body.steps : [];
 
@@ -254,7 +266,7 @@ function createRouter() {
     res.status(201).json({ success: true, data: workflow });
   });
 
-  router.post("/tools", (req, res) => {
+  router.post("/tools", validateBody(toolCreateSchema), (req, res) => {
     const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
     const description = typeof req.body.description === "string" ? req.body.description.trim() : "";
 
@@ -277,7 +289,7 @@ function createRouter() {
     res.status(201).json({ success: true, data: tool });
   });
 
-  router.post("/executions", async (req, res) => {
+  router.post("/executions", validateBody(executionCreateSchema), async (req, res) => {
     const workspace = res.locals.workspaceId as string;
     const prompt = typeof req.body.prompt === "string" ? req.body.prompt.trim() : "";
     const agentId = typeof req.body.agentId === "string" ? req.body.agentId : "";

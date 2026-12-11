@@ -39,3 +39,6 @@ services/document_pipeline/**/__pycache__/
 services/document_pipeline/.pytest_cache/
 
 services/evaluations/reports/*.json
+apps/web/test-results/
+apps/web/playwright-report/
+apps/web/playwright/.cache/

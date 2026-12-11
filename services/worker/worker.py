@@ -1,13 +1,12 @@
-import asyncio
+﻿import asyncio
 import json
 import logging
 import os
 import signal
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Callable
 
 import redis.asyncio as redis
-
 
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
@@ -27,6 +26,9 @@ FAILED_QUEUE = os.getenv(
     "WORKER_FAILED_QUEUE",
     "agentsphere:jobs:failed",
 )
+
+MAX_JOB_ATTEMPTS = max(1, int(os.getenv("WORKER_MAX_ATTEMPTS", "3")))
+RETRY_BASE_DELAY = max(0.0, float(os.getenv("WORKER_RETRY_BASE_DELAY", "1")))
 
 
 def process_job(job: dict[str, Any]) -> dict[str, Any]:
@@ -54,6 +56,46 @@ def process_job(job: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+async def process_with_retry(
+    job: dict[str, Any],
+    processor: Callable[[dict[str, Any]], dict[str, Any]] = process_job,
+    max_attempts: int = MAX_JOB_ATTEMPTS,
+    retry_delay: float = RETRY_BASE_DELAY,
+) -> dict[str, Any]:
+    """Retry unexpected processing failures with exponential backoff.
+
+    Invalid jobs are permanent failures and are never retried.
+    """
+
+    if max_attempts < 1:
+        raise ValueError("max_attempts must be at least 1")
+
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return processor(job)
+
+        except (ValueError, TypeError):
+            raise
+
+        except Exception:
+            if attempt >= max_attempts:
+                raise
+
+            delay = retry_delay * (2 ** (attempt - 1))
+
+            logger.warning(
+                "Job processing attempt %s/%s failed; retrying in %.2fs",
+                attempt,
+                max_attempts,
+                delay,
+                exc_info=True,
+            )
+
+            await asyncio.sleep(delay)
+
+    raise RuntimeError("Job retry loop exited unexpectedly")
+
+
 async def run_worker() -> None:
     client = redis.from_url(
         REDIS_URL,
@@ -74,7 +116,7 @@ async def run_worker() -> None:
     for sig in (signal.SIGTERM, signal.SIGINT):
         try:
             loop.add_signal_handler(sig, stopping.set)
-        except NotImplementedError:
+        except (NotImplementedError, RuntimeError):
             pass
 
     try:
@@ -89,23 +131,25 @@ async def run_worker() -> None:
 
                 try:
                     job = json.loads(raw_job)
-                    result = process_job(job)
+
+                    if not isinstance(job, dict):
+                        raise ValueError("Job must be a JSON object")
+
+                    result = await process_with_retry(job)
 
                     await client.rpush(
                         COMPLETED_QUEUE,
                         json.dumps(result),
                     )
 
-                    logger.info(
-                        "Completed job id=%s",
-                        result["id"],
-                    )
+                    logger.info("Completed job id=%s", result["id"])
 
-                except (ValueError, TypeError, json.JSONDecodeError) as exc:
+                except Exception as exc:
                     failure = {
                         "error": str(exc),
                         "payload": raw_job[:4000],
                         "failedAt": datetime.now(timezone.utc).isoformat(),
+                        "attempts": MAX_JOB_ATTEMPTS,
                     }
 
                     await client.rpush(

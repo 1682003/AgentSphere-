@@ -20,10 +20,27 @@ concurrency:
 
 jobs:
   node-quality:
-    name: Node.js Quality Gate
+    name: Node.js and PostgreSQL Quality Gate
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: agentsphere
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d agentsphere"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/agentsphere?schema=public
+      NODE_ENV: test
 
     steps:
       - name: Checkout
@@ -41,11 +58,17 @@ jobs:
       - name: Generate Prisma Client
         run: npm run db:generate -w apps/api
 
+      - name: Prepare test database
+        run: npx prisma db push --schema apps/api/prisma/schema.prisma
+
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Run tests
-        run: npm test
+      - name: API tests
+        run: npm run test -w apps/api
+
+      - name: Frontend component tests
+        run: npm run test -w apps/web
 
       - name: Production build
         run: npm run build

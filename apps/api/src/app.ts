@@ -12,6 +12,7 @@ import { requestContext } from "./middleware/request-context";
 import { apiRateLimit } from "./middleware/rate-limit";
 import { authenticateRequest, requireRole } from "./middleware/auth";
 import authRouter from "./routes-auth";
+import orchestrationRouter from "./routes-orchestration";
 import { ensureWorkspace } from "./repositories/workspace.repository";
 import {
   listAgents,
@@ -325,6 +326,7 @@ router.get("/knowledge/:id/download", asyncRoute(async (req, res) => {
   res.download(filePath, item.originalName);
 }));
 
+app.use("/api/v1/orchestrations", orchestrationRouter);
 app.use("/api/v1", router);
 
 app.use((_req, res) => {

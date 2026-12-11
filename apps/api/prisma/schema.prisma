@@ -21,6 +21,7 @@ model Workspace {
   executions Execution[]
 
   @@map("workspaces")
+  orchestrations OrchestrationRun[]
 }
 
 model User {
@@ -56,6 +57,7 @@ model Agent {
   @@index([workspaceId])
   @@index([workspaceId, status])
   @@map("agents")
+  orchestrations OrchestrationRun[]
 }
 
 model Workflow {
@@ -71,6 +73,7 @@ model Workflow {
 
   @@index([workspaceId])
   @@map("workflows")
+  orchestrations OrchestrationRun[]
 }
 
 model Tool {
@@ -156,4 +159,55 @@ model RefreshToken {
   @@index([userId])
   @@index([expiresAt])
   @@map("refresh_tokens")
+}
+
+model OrchestrationRun {
+  id             String   @id @default(uuid()) @db.Uuid
+  workspaceId    String
+  agentId        String?  @db.Uuid
+  workflowId     String?  @db.Uuid
+  idempotencyKey String?  @db.VarChar(128)
+  prompt         String   @db.Text
+  status         String   @default("queued") @db.VarChar(30)
+  output         Json?
+  trace          Json
+  currentStep    Int      @default(0)
+  error          String?  @db.Text
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  agent     Agent?    @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  workflow  Workflow? @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  steps     OrchestrationStep[]
+
+  @@unique([workspaceId, idempotencyKey])
+  @@index([workspaceId, status, createdAt])
+  @@index([agentId])
+  @@index([workflowId])
+  @@map("orchestration_runs")
+}
+
+model OrchestrationStep {
+  id        String   @id @default(uuid()) @db.Uuid
+  runId     String   @db.Uuid
+  position  Int
+  type      String   @db.VarChar(30)
+  toolName  String?  @db.VarChar(100)
+  input     Json
+  output    Json?
+  status    String   @default("pending") @db.VarChar(30)
+  error     String?  @db.Text
+  startedAt DateTime?
+  finishedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  run OrchestrationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, position])
+  @@index([runId, status])
+  @@map("orchestration_steps")
 }

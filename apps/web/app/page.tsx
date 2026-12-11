@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
@@ -47,23 +47,97 @@ const navigation = [
 ] as const;
 
 async function api(path: string, options: RequestInit = {}) {
+  const accessKey = "agentsphere_access_token";
+  const refreshKey = "agentsphere_refresh_token";
+
   const headers = new Headers(options.headers);
+
   headers.set("x-workspace-id", WORKSPACE);
 
-  if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) {
+  if (
+    options.body &&
+    !(options.body instanceof FormData) &&
+    !headers.has("Content-Type")
+  ) {
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${API}${path}`, {
-    ...options,
-    headers,
-    cache: "no-store"
-  });
+  const send = (token: string | null) => {
+    const requestHeaders = new Headers(headers);
+
+    if (token) {
+      requestHeaders.set("Authorization", `Bearer ${token}`);
+    }
+
+    return fetch(`${API}${path}`, {
+      ...options,
+      headers: requestHeaders,
+      cache: "no-store"
+    });
+  };
+
+  let token = localStorage.getItem(accessKey);
+
+  if (!token) {
+    throw new Error("Authentication required. Please sign in.");
+  }
+
+  let response = await send(token);
+
+  if (response.status === 401) {
+    const refreshToken = localStorage.getItem(refreshKey);
+
+    if (!refreshToken) {
+      window.dispatchEvent(new Event("agentsphere:auth-expired"));
+      throw new Error("Session expired. Please sign in again.");
+    }
+
+    try {
+      const refreshResponse = await fetch(`${API}/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken }),
+        cache: "no-store"
+      });
+
+      const refreshResult = await refreshResponse.json().catch(() => ({}));
+
+      if (
+        !refreshResponse.ok ||
+        refreshResult.success === false ||
+        !refreshResult.data?.accessToken ||
+        !refreshResult.data?.refreshToken
+      ) {
+        throw new Error("Token refresh rejected.");
+      }
+
+      const newAccessToken: string = refreshResult.data.accessToken;
+      const newRefreshToken: string = refreshResult.data.refreshToken;
+
+      localStorage.setItem(accessKey, newAccessToken);
+      localStorage.setItem(refreshKey, newRefreshToken);
+
+      token = newAccessToken;
+      response = await send(newAccessToken);
+    } catch {
+      localStorage.removeItem(accessKey);
+      localStorage.removeItem(refreshKey);
+      localStorage.removeItem("agentsphere_user");
+
+      window.dispatchEvent(new Event("agentsphere:auth-expired"));
+
+      throw new Error("Your session expired. Please sign in again.");
+    }
+  }
 
   const result = await response.json().catch(() => ({}));
 
   if (!response.ok || result.success === false) {
-    throw new Error(result?.error?.message || result?.message || `Request failed (${response.status})`);
+    throw new Error(
+      result?.error?.message ||
+      result?.message ||
+      `Request failed (${response.status})`
+    );
   }
 
   return result.data;
@@ -350,7 +424,7 @@ export default function Dashboard() {
       <div className="welcome-row">
         <div>
           <p className="eyebrow">YOUR AI WORKSPACE</p>
-          <h1>Workspace Overview <span style={{ color: "#7665eb" }}>âœ¦</span></h1>
+          <h1>Workspace Overview <span style={{ color: "#7665eb" }}>Ã¢Å“Â¦</span></h1>
           <p className="subtitle">Monitor your agents, workflows, knowledge and executions.</p>
         </div>
         <button style={primary} onClick={() => setModal("agent")}><Plus size={17} /> Create AI Agent</button>
@@ -362,7 +436,7 @@ export default function Dashboard() {
           return (
             <article className="stat-card" key={item.label}>
               <div className="stat-top"><span>{item.label}</span><Icon size={19} /></div>
-              <strong>{loading ? "â€¦" : item.value}</strong>
+              <strong>{loading ? "Ã¢â‚¬Â¦" : item.value}</strong>
               <p>{item.detail}</p>
             </article>
           );
@@ -439,7 +513,7 @@ export default function Dashboard() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <strong style={{ display: "block", fontSize: 14 }}>{agent.name}</strong>
             <span style={{ color: "#85879a", fontSize: 12 }}>{agent.instructions}</span>
-            <div style={{ color: "#a0a1ae", fontSize: 10, marginTop: 5 }}>Model: {agent.model || "mock-model"} Â· {dateLabel(agent.createdAt)}</div>
+            <div style={{ color: "#a0a1ae", fontSize: 10, marginTop: 5 }}>Model: {agent.model || "mock-model"} Ã‚Â· {dateLabel(agent.createdAt)}</div>
           </div>
           {statusBadge(agent.status)}
           <button title={agent.status === "active" ? "Pause" : "Resume"} style={secondary} disabled={busy} onClick={() => void updateAgent(agent)}>
@@ -464,7 +538,7 @@ export default function Dashboard() {
           <div className="agent-avatar"><Workflow size={19} /></div>
           <div style={{ flex: 1 }}>
             <strong style={{ display: "block", fontSize: 14 }}>{workflow.name}</strong>
-            <span style={{ color: "#85879a", fontSize: 12 }}>{Array.isArray(workflow.steps) ? workflow.steps.length : 0} steps Â· {dateLabel(workflow.createdAt)}</span>
+            <span style={{ color: "#85879a", fontSize: 12 }}>{Array.isArray(workflow.steps) ? workflow.steps.length : 0} steps Ã‚Â· {dateLabel(workflow.createdAt)}</span>
           </div>
           {statusBadge(workflow.status)}
         </div>
@@ -500,7 +574,7 @@ export default function Dashboard() {
       <form onSubmit={uploadKnowledge} style={{ border: "1px dashed #b9b4ed", background: "#faf9ff", borderRadius: 12, padding: 22, marginBottom: 23 }}>
         <Upload size={27} color="#6452d9" />
         <h3 style={{ margin: "10px 0 5px", fontSize: 15 }}>Upload a knowledge document</h3>
-        <p style={{ color: "#85879a", fontSize: 12 }}>Supported formats: TXT, MD, PDF, CSV, JSON Â· Maximum 10 MB</p>
+        <p style={{ color: "#85879a", fontSize: 12 }}>Supported formats: TXT, MD, PDF, CSV, JSON Ã‚Â· Maximum 10 MB</p>
         <input id="knowledge-file" type="file" accept=".txt,.md,.pdf,.csv,.json" onChange={e => setUploadFile(e.target.files?.[0] || null)} style={{ display: "block", margin: "15px 0" }} />
         <button style={primary} type="submit" disabled={busy || !uploadFile}><Upload size={15} /> Upload File</button>
       </form>
@@ -509,7 +583,7 @@ export default function Dashboard() {
           <div className="agent-avatar"><FileText size={19} /></div>
           <div style={{ flex: 1 }}>
             <strong style={{ display: "block", fontSize: 13 }}>{item.originalName || item.name || "Knowledge file"}</strong>
-            <span style={{ color: "#85879a", fontSize: 11 }}>{item.mimeType || "File"} Â· {Math.round((item.size || 0) / 1024)} KB Â· {dateLabel(item.createdAt)}</span>
+            <span style={{ color: "#85879a", fontSize: 11 }}>{item.mimeType || "File"} Ã‚Â· {Math.round((item.size || 0) / 1024)} KB Ã‚Â· {dateLabel(item.createdAt)}</span>
           </div>
           {statusBadge(item.status)}
         </div>
@@ -600,7 +674,7 @@ export default function Dashboard() {
             <form onSubmit={createWorkflow}>
               <label style={labelStyle}>Workflow name</label>
               <input style={field} required maxLength={100} value={workflowName} onChange={e => setWorkflowName(e.target.value)} placeholder="Lead qualification workflow" />
-              <label style={{ ...labelStyle, marginTop: 16 }}>Number of steps (1â€“50)</label>
+              <label style={{ ...labelStyle, marginTop: 16 }}>Number of steps (1Ã¢â‚¬â€œ50)</label>
               <input style={field} type="number" min="1" max="50" value={workflowSteps} onChange={e => setWorkflowSteps(e.target.value)} />
               <button style={{ ...primary, width: "100%", marginTop: 20 }} disabled={busy}>Save Workflow Draft</button>
             </form>
@@ -711,7 +785,7 @@ export default function Dashboard() {
         <div className="workspace">
           <div className="workspace-avatar">AS</div>
           <div><strong>Demo Workspace</strong><span>{WORKSPACE}</span></div>
-          <span className="chevron">âŒ„</span>
+          <span className="chevron">Ã¢Å’â€ž</span>
         </div>
 
         <p className="nav-heading">WORKSPACE</p>
@@ -731,7 +805,7 @@ export default function Dashboard() {
           <div className="plan-card">
             <div className="plan-title"><Zap size={15} /> Starter Plan</div>
             <div className="plan-progress"><span /></div>
-            <p>Usage preview Â· Demo environment</p>
+            <p>Usage preview Ã‚Â· Demo environment</p>
           </div>
           <div className="profile">
             <div className="profile-avatar">AD</div>
@@ -768,7 +842,7 @@ export default function Dashboard() {
             </div>
           )}
 
-          {loading && <div style={{ color: "#77798d", fontSize: 12, marginBottom: 13 }}>Loading workspace records from APIâ€¦</div>}
+          {loading && <div style={{ color: "#77798d", fontSize: 12, marginBottom: 13 }}>Loading workspace records from APIÃ¢â‚¬Â¦</div>}
 
           {active === "Overview" && renderOverview()}
           {active === "AI Agents" && renderAgents()}
@@ -778,7 +852,7 @@ export default function Dashboard() {
           {active === "Executions" && renderExecutions()}
           {!["Overview", "AI Agents", "Workflows", "Knowledge", "Tools Registry", "Executions"].includes(active) && renderSimpleModule()}
 
-          <footer>AgentSphere Â© 2026 Â· Assessment 01 Â· Workspace data loaded through API</footer>
+          <footer>AgentSphere Ã‚Â© 2026 Ã‚Â· Assessment 01 Ã‚Â· Workspace data loaded through API</footer>
         </div>
       </section>
 
@@ -786,3 +860,4 @@ export default function Dashboard() {
     </main>
   );
 }
+

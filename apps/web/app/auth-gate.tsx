@@ -170,11 +170,11 @@ export default function AuthGate({ children }: { children: ReactNode }) {
           : { name, email, password }
       );
 
-      saveSession(data);
+      saveSession(data?.tokens || data);
 
       const currentUser = await validateSession();
 
-      setUser(currentUser || data.user || null);
+      setUser(currentUser || data?.user || null);
       setPassword("");
       setStatus("authenticated");
     } catch (err) {

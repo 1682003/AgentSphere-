@@ -1,4 +1,4 @@
-FROM node:22-alpine AS dependencies
+﻿FROM node:22-alpine AS dependencies
 
 WORKDIR /app
 
@@ -37,6 +37,7 @@ COPY --from=builder --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/apps/api/package.json ./apps/api/package.json
 COPY --from=builder --chown=node:node /app/apps/api/dist ./apps/api/dist
 COPY --from=builder --chown=node:node /app/apps/api/prisma ./apps/api/prisma
+COPY --from=builder --chown=node:node /app/apps/api/docs ./apps/api/docs
 
 WORKDIR /app/apps/api
 

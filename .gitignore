@@ -42,3 +42,11 @@ services/evaluations/reports/*.json
 apps/web/test-results/
 apps/web/playwright-report/
 apps/web/playwright/.cache/
+
+# Production secrets and TLS private keys
+.env.production
+infra/nginx/certs/*
+!infra/nginx/certs/.gitkeep
+
+# Database backups
+backups/

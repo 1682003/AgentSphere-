@@ -1,4 +1,4 @@
-﻿name: agentsphere
+name: agentsphere
 
 services:
 
@@ -273,4 +273,3 @@ networks:
   default:
     external: true
     name: agentsphere_default
-

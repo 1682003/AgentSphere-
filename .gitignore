@@ -37,3 +37,5 @@ coverage/
 services/document_pipeline/storage/
 services/document_pipeline/**/__pycache__/
 services/document_pipeline/.pytest_cache/
+
+services/evaluations/reports/*.json

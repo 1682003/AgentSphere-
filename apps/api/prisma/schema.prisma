@@ -19,9 +19,13 @@ model Workspace {
   tools      Tool[]
   documents  KnowledgeDocument[]
   executions Execution[]
+  promptVersions     PromptVersion[]
+  promptApprovals    PromptApproval[]
+  toolSchemaVersions ToolSchemaVersion[]
+  releaseManifests   ReleaseManifest[]
 
   @@map("workspaces")
-  orchestrations OrchestrationRun[]
+  orchestrations     OrchestrationRun[]
 }
 
 model User {
@@ -57,7 +61,7 @@ model Agent {
   @@index([workspaceId])
   @@index([workspaceId, status])
   @@map("agents")
-  orchestrations OrchestrationRun[]
+  orchestrations     OrchestrationRun[]
 }
 
 model Workflow {
@@ -73,7 +77,7 @@ model Workflow {
 
   @@index([workspaceId])
   @@map("workflows")
-  orchestrations OrchestrationRun[]
+  orchestrations     OrchestrationRun[]
 }
 
 model Tool {
@@ -210,4 +214,72 @@ model OrchestrationStep {
   @@unique([runId, position])
   @@index([runId, status])
   @@map("orchestration_steps")
+}
+
+model PromptVersion {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String
+  promptKey   String   @db.VarChar(120)
+  version     Int
+  content     String   @db.Text
+  sha256      String   @db.VarChar(64)
+  createdById String
+  createdAt   DateTime @default(now())
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  approvals PromptApproval[]
+
+  @@unique([workspaceId, promptKey, version])
+  @@index([workspaceId, promptKey, createdAt])
+  @@map("prompt_versions")
+}
+
+model PromptApproval {
+  id              String   @id @default(uuid()) @db.Uuid
+  workspaceId     String
+  promptVersionId String   @db.Uuid
+  reviewerId      String
+  decision        String   @db.VarChar(20)
+  comment         String?  @db.Text
+  createdAt       DateTime @default(now())
+
+  workspace     Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  promptVersion PromptVersion @relation(fields: [promptVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, promptVersionId, reviewerId])
+  @@index([workspaceId, decision, createdAt])
+  @@map("prompt_approvals")
+}
+
+model ToolSchemaVersion {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String
+  toolName    String   @db.VarChar(120)
+  version     Int
+  schema      Json
+  sha256      String   @db.VarChar(64)
+  createdById String
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, toolName, version])
+  @@index([workspaceId, toolName, createdAt])
+  @@map("tool_schema_versions")
+}
+
+model ReleaseManifest {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String
+  commitSha   String   @db.VarChar(40)
+  manifest    Json
+  sha256      String   @db.VarChar(64)
+  createdById String
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, commitSha])
+  @@index([workspaceId, createdAt])
+  @@map("release_manifests")
 }

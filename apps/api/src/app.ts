@@ -1,4 +1,4 @@
-﻿import dotenv from "dotenv";
+import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -13,6 +13,7 @@ import { apiRateLimit } from "./middleware/rate-limit";
 import { authenticateRequest, requireRole } from "./middleware/auth";
 import authRouter from "./routes-auth";
 import orchestrationRouter from "./routes-orchestration";
+import governanceRouter from "./routes-governance";
 import { ensureWorkspace } from "./repositories/workspace.repository";
 import { invokeModel, InferenceServiceError } from "./services/inference.client";
 import {
@@ -397,6 +398,7 @@ router.get("/knowledge/:id/download", asyncRoute(async (req, res) => {
 }));
 
 app.use("/api/v1/orchestrations", orchestrationRouter);
+app.use("/api/v1/governance", governanceRouter);
 app.use("/api/v1", router);
 
 app.use((_req, res) => {

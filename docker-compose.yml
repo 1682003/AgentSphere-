@@ -47,6 +47,36 @@ services:
       timeout: 5s
       retries: 10
 
+  inference:
+    build:
+      context: ./services/inference
+      dockerfile: Dockerfile
+    container_name: agentsphere-inference
+    restart: unless-stopped
+    environment:
+      MODEL_GATEWAY_ENV: ${MODEL_GATEWAY_ENV:-development}
+      MODEL_GATEWAY_SERVICE_TOKEN: ${MODEL_GATEWAY_SERVICE_TOKEN:-}
+      MODEL_GATEWAY_PROVIDER: ${MODEL_GATEWAY_PROVIDER:-mock}
+      MODEL_GATEWAY_FALLBACK_PROVIDER: ${MODEL_GATEWAY_FALLBACK_PROVIDER:-mock}
+      MODEL_GATEWAY_TIMEOUT_SECONDS: ${MODEL_GATEWAY_TIMEOUT_SECONDS:-30}
+      MODEL_GATEWAY_MAX_RETRIES: ${MODEL_GATEWAY_MAX_RETRIES:-1}
+      MODEL_GATEWAY_ALLOW_MOCK_IN_PRODUCTION: ${MODEL_GATEWAY_ALLOW_MOCK_IN_PRODUCTION:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-3-5-haiku-latest}
+    ports:
+      - "8012:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
 volumes:
   agentsphere_postgres_data:
   agentsphere_redis_data:

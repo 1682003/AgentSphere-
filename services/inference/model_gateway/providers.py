@@ -12,6 +12,7 @@ class ProviderResult:
     prompt_tokens: int
     completion_tokens: int
     finish_reason: str = "stop"
+    estimated: bool = True
 
 
 class ModelProvider(Protocol):
@@ -74,6 +75,7 @@ class MockProvider:
             content=content,
             prompt_tokens=estimate_tokens(prompt),
             completion_tokens=estimate_tokens(content),
+            estimated=True,
         )
 
     async def stream(

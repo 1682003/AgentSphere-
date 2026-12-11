@@ -1,4 +1,5 @@
 ﻿import asyncio
+import os
 import pytest
 
 from fastapi.testclient import TestClient
@@ -14,7 +15,13 @@ from model_gateway.service import ModelGateway, GatewayError
 from model_gateway.usage import UsageLedger
 
 
-client = TestClient(app)
+TEST_HEADERS = {}
+_test_token = os.getenv("MODEL_GATEWAY_SERVICE_TOKEN", "").strip()
+
+if _test_token:
+    TEST_HEADERS["X-Internal-Service-Token"] = _test_token
+
+client = TestClient(app, headers=TEST_HEADERS)
 @pytest.fixture
 def anyio_backend():
     return "asyncio"

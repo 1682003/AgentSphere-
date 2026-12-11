@@ -106,7 +106,7 @@ class ModelGateway:
                     total_tokens=(
                         result.prompt_tokens + result.completion_tokens
                     ),
-                    estimated=True,
+                    estimated=result.estimated,
                 ),
                 fallback_used=fallback_used,
             )

@@ -11,13 +11,47 @@ from .models import (
     GatewayHealth,
     ProviderHealth,
 )
-from .providers import MockProvider
+from .providers import MockProvider, UnavailableProvider
+from .provider_adapters import (
+    OpenAIProvider,
+    AnthropicProvider,
+    ProviderConfigurationError,
+)
 from .service import ModelGateway, GatewayError
 from .usage import UsageLedger
 
 
 SERVICE_TOKEN = os.getenv("MODEL_GATEWAY_SERVICE_TOKEN", "").strip()
-GATEWAY_ENV = os.getenv("MODEL_GATEWAY_ENV", "production").lower()
+GATEWAY_ENV = os.getenv("MODEL_GATEWAY_ENV", "development").lower()
+
+PRIMARY_NAME = os.getenv(
+    "MODEL_GATEWAY_PROVIDER",
+    "mock",
+).strip().lower()
+
+FALLBACK_NAME = os.getenv(
+    "MODEL_GATEWAY_FALLBACK_PROVIDER",
+    "mock" if GATEWAY_ENV != "production" else "none",
+).strip().lower()
+
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
+
+OPENAI_MODEL = os.getenv(
+    "OPENAI_MODEL",
+    "gpt-4o-mini",
+).strip()
+
+ANTHROPIC_MODEL = os.getenv(
+    "ANTHROPIC_MODEL",
+    "claude-3-5-haiku-latest",
+).strip()
+
+ALLOW_MOCK_PRODUCTION = (
+    os.getenv("MODEL_GATEWAY_ALLOW_MOCK_IN_PRODUCTION", "false")
+    .strip()
+    .lower() == "true"
+)
 
 try:
     TIMEOUT_SECONDS = float(
@@ -42,10 +76,61 @@ if MAX_RETRIES < 0 or MAX_RETRIES > 5:
 if GATEWAY_ENV not in {"development", "test", "production"}:
     raise RuntimeError("Invalid MODEL_GATEWAY_ENV.")
 
-ledger = UsageLedger()
+if PRIMARY_NAME not in {"mock", "openai", "anthropic"}:
+    raise RuntimeError("Unsupported MODEL_GATEWAY_PROVIDER.")
 
-primary_provider = MockProvider(name="mock-primary")
-fallback_provider = MockProvider(name="mock-fallback")
+if FALLBACK_NAME not in {"none", "mock", "openai", "anthropic"}:
+    raise RuntimeError("Unsupported MODEL_GATEWAY_FALLBACK_PROVIDER.")
+
+if GATEWAY_ENV == "production":
+    if PRIMARY_NAME == "mock" and not ALLOW_MOCK_PRODUCTION:
+        raise RuntimeError(
+            "Mock provider is disabled in production. "
+            "Configure a real provider or explicitly allow mock mode."
+        )
+
+    if not SERVICE_TOKEN:
+        raise RuntimeError(
+            "MODEL_GATEWAY_SERVICE_TOKEN is required in production."
+        )
+
+
+def build_provider(name: str, role: str):
+    if name == "none":
+        return UnavailableProvider()
+
+    if name == "mock":
+        return MockProvider(name=f"mock-{role}")
+
+    if name == "openai":
+        return OpenAIProvider(
+            api_key=OPENAI_API_KEY,
+            model=OPENAI_MODEL,
+            timeout_seconds=TIMEOUT_SECONDS,
+        )
+
+    if name == "anthropic":
+        return AnthropicProvider(
+            api_key=ANTHROPIC_API_KEY,
+            model=ANTHROPIC_MODEL,
+            timeout_seconds=TIMEOUT_SECONDS,
+        )
+
+    raise RuntimeError("Unsupported provider configuration.")
+
+
+try:
+    primary_provider = build_provider(PRIMARY_NAME, "primary")
+    fallback_provider = (
+        primary_provider
+        if FALLBACK_NAME == "none"
+        else build_provider(FALLBACK_NAME, "fallback")
+    )
+except ProviderConfigurationError as exc:
+    raise RuntimeError(str(exc)) from exc
+
+
+ledger = UsageLedger()
 
 gateway = ModelGateway(
     primary=primary_provider,
@@ -57,18 +142,24 @@ gateway = ModelGateway(
 
 SUPPORTED_MODELS = {"mock-model"}
 
+if PRIMARY_NAME == "openai" or FALLBACK_NAME == "openai":
+    SUPPORTED_MODELS.update({"openai", OPENAI_MODEL})
+
+if PRIMARY_NAME == "anthropic" or FALLBACK_NAME == "anthropic":
+    SUPPORTED_MODELS.update({"anthropic", ANTHROPIC_MODEL})
+
+
 app = FastAPI(
     title="AgentSphere Model Gateway",
     description=(
-        "Provider-agnostic model gateway with timeout handling, "
-        "fallback, streaming and usage accounting."
+        "Provider-agnostic model gateway with OpenAI and Anthropic "
+        "adapters, timeout handling, fallback and usage accounting."
     ),
-    version="1.1.0",
+    version="1.2.0",
 )
 
 
 def verify_service_token(token: str | None):
-    # Explicit local/test bypass only. Production fails closed.
     if not SERVICE_TOKEN:
         if GATEWAY_ENV in {"development", "test"}:
             return
@@ -89,8 +180,10 @@ def validate_model(request: ChatCompletionRequest):
     if request.model not in SUPPORTED_MODELS:
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported model. Supported models: "
-                   f"{', '.join(sorted(SUPPORTED_MODELS))}",
+            detail=(
+                "Unsupported model. Supported models: "
+                f"{', '.join(sorted(SUPPORTED_MODELS))}"
+            ),
         )
 
 
@@ -109,7 +202,8 @@ async def health():
     return {
         "status": "ok",
         "service": "agentsphere-model-gateway",
-        "version": "1.1.0",
+        "version": "1.2.0",
+        "provider": PRIMARY_NAME,
     }
 
 
@@ -127,24 +221,30 @@ async def provider_health(
             name=primary_provider.name,
             status="healthy" if primary_ok else "unavailable",
             kind="primary",
-        ),
-        ProviderHealth(
-            name=fallback_provider.name,
-            status="healthy" if fallback_ok else "unavailable",
-            kind="fallback",
-        ),
+        )
     ]
+
+    if fallback_provider is not primary_provider:
+        providers.append(
+            ProviderHealth(
+                name=fallback_provider.name,
+                status="healthy" if fallback_ok else "unavailable",
+                kind="fallback",
+            )
+        )
 
     overall = (
         "healthy"
-        if primary_ok or fallback_ok
+        if primary_ok or (
+            fallback_provider is not primary_provider and fallback_ok
+        )
         else "unavailable"
     )
 
     return GatewayHealth(
         status=overall,
         service="agentsphere-model-gateway",
-        version="1.1.0",
+        version="1.2.0",
         providers=providers,
     )
 

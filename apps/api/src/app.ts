@@ -1,4 +1,4 @@
-import dotenv from "dotenv";
+﻿import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -14,6 +14,7 @@ import { authenticateRequest, requireRole } from "./middleware/auth";
 import authRouter from "./routes-auth";
 import orchestrationRouter from "./routes-orchestration";
 import { ensureWorkspace } from "./repositories/workspace.repository";
+import { invokeModel, InferenceServiceError } from "./services/inference.client";
 import {
   listAgents,
   createAgent,
@@ -220,26 +221,95 @@ router.post("/executions", requireRole("owner", "admin"), validateBody(execution
     });
   }
 
-  // This is intentionally a mock execution; no external LLM is called.
-  const timestamp = new Date().toISOString();
+  const startedAt = new Date().toISOString();
 
-  const trace = [
-    { step: 1, event: "request_received", timestamp },
-    { step: 2, event: "agent_resolved", timestamp },
-    { step: 3, event: "mock_inference_completed", timestamp }
+  const trace: Prisma.InputJsonObject[] = [
+    {
+      step: 1,
+      event: "request_received",
+      timestamp: startedAt
+    },
+    {
+      step: 2,
+      event: "agent_resolved",
+      timestamp: new Date().toISOString(),
+      agentId: agent.id
+    },
+    {
+      step: 3,
+      event: "inference_started",
+      timestamp: new Date().toISOString()
+    }
   ];
 
-  const data = await createExecution({
-    workspaceId: workspace,
-    agentId,
-    agentName: agent.name,
-    prompt,
-    output: `Mock execution completed for ${agent.name}: ${prompt}`,
-    status: "completed",
-    trace
-  });
+  try {
+    const result = await invokeModel({
+      model: agent.model,
+      instructions: agent.instructions,
+      prompt
+    });
 
-  res.status(201).json({ success: true, data });
+    trace.push({
+      step: 4,
+      event: "inference_completed",
+      timestamp: new Date().toISOString(),
+      provider: result.provider,
+      model: result.model,
+      fallbackUsed: result.fallback_used,
+      usage: result.usage
+    });
+
+    const data = await createExecution({
+      workspaceId: workspace,
+      agentId,
+      agentName: agent.name,
+      prompt,
+      output: result.content,
+      status: "completed",
+      trace
+    });
+
+    return res.status(201).json({
+      success: true,
+      data
+    });
+  } catch (error) {
+    const failureCode =
+      error instanceof InferenceServiceError
+        ? error.code
+        : "INFERENCE_FAILED";
+
+    trace.push({
+      step: 4,
+      event: "inference_failed",
+      timestamp: new Date().toISOString(),
+      code: failureCode
+    });
+
+    const failedExecution = await createExecution({
+      workspaceId: workspace,
+      agentId,
+      agentName: agent.name,
+      prompt,
+      output: "AI execution failed. Please retry later.",
+      status: "failed",
+      trace
+    });
+
+    const statusCode =
+      error instanceof InferenceServiceError
+        ? error.statusCode
+        : 503;
+
+    return res.status(statusCode).json({
+      success: false,
+      error: {
+        code: failureCode,
+        message: "AI execution could not be completed."
+      },
+      data: failedExecution
+    });
+  }
 }));
 
 const upload = multer({

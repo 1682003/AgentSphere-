@@ -3,6 +3,8 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
+import swaggerUi from "swagger-ui-express";
+import YAML from "yaml";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -66,6 +68,36 @@ function workspaceId(req: express.Request): string | null {
   return value;
 }
 
+const openApiCandidates = [
+  path.resolve(process.cwd(), "docs/openapi.yaml"),
+  path.resolve(process.cwd(), "apps/api/docs/openapi.yaml"),
+  path.resolve(__dirname, "../docs/openapi.yaml"),
+  path.resolve(__dirname, "../../docs/openapi.yaml"),
+];
+
+const openApiPath = openApiCandidates.find((candidate) =>
+  fs.existsSync(candidate)
+);
+
+if (!openApiPath) {
+  throw new Error("OpenAPI specification file was not found.");
+}
+
+const openApiDocument = YAML.parse(
+  fs.readFileSync(openApiPath, "utf8")
+);
+app.get("/openapi.json", (_req, res) => {
+  res.json(openApiDocument);
+});
+
+app.use(
+  "/docs",
+  swaggerUi.serve,
+  swaggerUi.setup(openApiDocument, {
+    explorer: true,
+    customSiteTitle: "AgentSphere API Documentation"
+  })
+);
 app.use("/api/v1/auth", authRouter);
 
 // Authenticated identity determines tenant access.

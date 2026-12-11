@@ -1,0 +1,116 @@
+{
+    "info":  {
+                 "name":  "AgentSphere API",
+                 "description":  "Assessment 13 API documentation and verification collection.",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             },
+    "variable":  [
+                     {
+                         "key":  "baseUrl",
+                         "value":  "http://localhost:4401"
+                     },
+                     {
+                         "key":  "accessToken",
+                         "value":  ""
+                     },
+                     {
+                         "key":  "internalServiceToken",
+                         "value":  ""
+                     }
+                 ],
+    "item":  [
+                 {
+                     "name":  "Health",
+                     "request":  {
+                                     "method":  "GET",
+                                     "url":  "{{baseUrl}}/api/v1/health"
+                                 }
+                 },
+                 {
+                     "name":  "Register",
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\"name\":\"Demo User\",\"email\":\"demo@example.com\",\"password\":\"ChangeThisPassword123!\"}"
+                                              },
+                                     "url":  "{{baseUrl}}/api/v1/auth/register"
+                                 }
+                 },
+                 {
+                     "name":  "Login",
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\"email\":\"demo@example.com\",\"password\":\"ChangeThisPassword123!\"}"
+                                              },
+                                     "url":  "{{baseUrl}}/api/v1/auth/login"
+                                 }
+                 },
+                 {
+                     "name":  "Current User",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Authorization",
+                                                        "value":  "Bearer {{accessToken}}"
+                                                    }
+                                                ],
+                                     "url":  "{{baseUrl}}/api/v1/auth/me"
+                                 }
+                 },
+                 {
+                     "name":  "List Agents",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Authorization",
+                                                        "value":  "Bearer {{accessToken}}"
+                                                    }
+                                                ],
+                                     "url":  "{{baseUrl}}/api/v1/agents"
+                                 }
+                 },
+                 {
+                     "name":  "List Governance Prompts",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Authorization",
+                                                        "value":  "Bearer {{accessToken}}"
+                                                    }
+                                                ],
+                                     "url":  "{{baseUrl}}/api/v1/governance/prompts"
+                                 }
+                 },
+                 {
+                     "name":  "List Orchestrations",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Authorization",
+                                                        "value":  "Bearer {{accessToken}}"
+                                                    }
+                                                ],
+                                     "url":  "{{baseUrl}}/api/v1/orchestrations"
+                                 }
+                 }
+             ]
+}

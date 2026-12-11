@@ -1,0 +1,481 @@
+﻿openapi: 3.1.0
+info:
+  title: AgentSphere API
+  version: 1.0.0
+  description: |
+    AgentSphere multi-tenant AI agent and workflow platform API.
+    Express API version: v1.
+    Authentication uses JWT Bearer tokens.
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local Express API
+tags:
+  - name: Health
+  - name: Authentication
+  - name: Agents
+  - name: Workflows
+  - name: Knowledge
+  - name: Executions
+  - name: Governance
+  - name: Orchestration
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Check API and database health
+      security: []
+      responses:
+        '200':
+          description: Health status
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register an account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 12
+                  maxLength: 128
+            example:
+              name: Demo User
+              email: demo@example.com
+              password: ChangeThisPassword123!
+      responses:
+        '201':
+          description: Account created
+        '400':
+          description: Validation error
+        '409':
+          description: Email already registered
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Login and obtain tokens
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+            example:
+              email: demo@example.com
+              password: ChangeThisPassword123!
+      responses:
+        '200':
+          description: Login successful
+        '400':
+          description: Validation error
+        '401':
+          description: Invalid credentials
+  /auth/refresh:
+    post:
+      tags: [Authentication]
+      summary: Rotate refresh token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          description: Tokens refreshed
+        '401':
+          description: Invalid or expired refresh token
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Revoke refresh-token session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          description: Session revoked
+        '400':
+          description: Missing refresh token
+  /auth/me:
+    get:
+      tags: [Authentication]
+      summary: Get current authenticated account
+      responses:
+        '200':
+          description: Current account
+        '401':
+          description: Unauthorized
+  /agents:
+    get:
+      tags: [Agents]
+      summary: List workspace agents
+      responses:
+        '200':
+          description: Agent collection
+    post:
+      tags: [Agents]
+      summary: Create an agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, instructions]
+              properties:
+                name:
+                  type: string
+                instructions:
+                  type: string
+                model:
+                  type: string
+      responses:
+        '201':
+          description: Agent created
+        '400':
+          description: Validation error
+        '403':
+          description: Owner or admin role required
+  /agents/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      tags: [Agents]
+      summary: Update an agent
+      responses:
+        '200':
+          description: Agent updated
+        '404':
+          description: Agent not found
+    delete:
+      tags: [Agents]
+      summary: Delete an agent
+      responses:
+        '200':
+          description: Agent deleted
+        '404':
+          description: Agent not found
+  /workflows:
+    get:
+      tags: [Workflows]
+      summary: List workflows
+      responses:
+        '200':
+          description: Workflow collection
+    post:
+      tags: [Workflows]
+      summary: Create a workflow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, steps]
+              properties:
+                name:
+                  type: string
+                steps:
+                  type: array
+                  maxItems: 50
+                  items:
+                    type: object
+      responses:
+        '201':
+          description: Workflow created
+        '400':
+          description: Validation error
+  /tools:
+    get:
+      tags: [Agents]
+      summary: List available tools
+      responses:
+        '200':
+          description: Tool collection
+    post:
+      tags: [Agents]
+      summary: Register a tool
+      responses:
+        '201':
+          description: Tool registered
+  /knowledge:
+    get:
+      tags: [Knowledge]
+      summary: List knowledge resources
+      responses:
+        '200':
+          description: Knowledge collection
+  /knowledge/upload:
+    post:
+      tags: [Knowledge]
+      summary: Upload a knowledge document
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Upload accepted
+        '400':
+          description: Invalid file type or size
+  /knowledge/{id}/download:
+    get:
+      tags: [Knowledge]
+      summary: Download a workspace knowledge document
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: File download
+        '404':
+          description: File not found
+  /executions:
+    get:
+      tags: [Executions]
+      summary: List executions
+      responses:
+        '200':
+          description: Execution collection
+    post:
+      tags: [Executions]
+      summary: Create an execution
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agentId, prompt]
+              properties:
+                agentId:
+                  type: string
+                  format: uuid
+                prompt:
+                  type: string
+      responses:
+        '201':
+          description: Execution created
+        '404':
+          description: Agent not found
+  /governance/prompts:
+    get:
+      tags: [Governance]
+      summary: List governed prompts
+      responses:
+        '200':
+          description: Prompt collection
+  /governance/prompts/{key}/versions:
+    post:
+      tags: [Governance]
+      summary: Create a prompt version
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+      responses:
+        '201':
+          description: Prompt version created
+        '400':
+          description: Validation error
+  /governance/tool-schemas:
+    get:
+      tags: [Governance]
+      summary: List tool schemas
+      responses:
+        '200':
+          description: Tool schema collection
+    post:
+      tags: [Governance]
+      summary: Register a tool schema
+      responses:
+        '201':
+          description: Schema registered
+  /governance/releases:
+    get:
+      tags: [Governance]
+      summary: List releases
+      responses:
+        '200':
+          description: Release collection
+    post:
+      tags: [Governance]
+      summary: Create a release record
+      responses:
+        '201':
+          description: Release created
+  /orchestrations:
+    get:
+      tags: [Orchestration]
+      summary: List orchestration runs
+      responses:
+        '200':
+          description: Orchestration collection
+    post:
+      tags: [Orchestration]
+      summary: Start an orchestration
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prompt]
+              properties:
+                agentId:
+                  type: string
+                  format: uuid
+                workflowId:
+                  type: string
+                  format: uuid
+                prompt:
+                  type: string
+                steps:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  items:
+                    type: object
+      responses:
+        '201':
+          description: Orchestration started
+        '400':
+          description: Invalid request
+        '404':
+          description: Referenced resource not found
+  /orchestrations/{id}:
+    get:
+      tags: [Orchestration]
+      summary: Get orchestration details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Orchestration details
+        '404':
+          description: Orchestration not found
+  /orchestrations/{id}/approval:
+    post:
+      tags: [Orchestration]
+      summary: Approve or reject an orchestration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [approved]
+              properties:
+                approved:
+                  type: boolean
+                comment:
+                  type: string
+      responses:
+        '200':
+          description: Approval processed
+        '409':
+          description: Run is not awaiting approval
+  /orchestrations/{id}/cancel:
+    post:
+      tags: [Orchestration]
+      summary: Cancel an orchestration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Orchestration cancelled
+        '409':
+          description: Orchestration cannot be cancelled
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - bearerAuth: []

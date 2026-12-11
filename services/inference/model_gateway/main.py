@@ -1,4 +1,4 @@
-﻿import hmac
+import hmac
 import json
 import os
 import uuid
@@ -151,11 +151,37 @@ if PRIMARY_NAME == "anthropic" or FALLBACK_NAME == "anthropic":
 
 app = FastAPI(
     title="AgentSphere Model Gateway",
-    description=(
-        "Provider-agnostic model gateway with OpenAI and Anthropic "
-        "adapters, timeout handling, fallback and usage accounting."
-    ),
+    description="""
+    Provider-agnostic model gateway.
+
+    Features:
+    - OpenAI and Anthropic provider adapters.
+    - Configurable fallback provider.
+    - Timeout and retry configuration.
+    - Usage accounting.
+    - Optional server-sent event streaming.
+
+    Internal endpoints use X-Internal-Service-Token when configured.
+    API version: v1.
+    """,
     version="1.2.0",
+    openapi_tags=[
+        {
+            "name": "Health",
+            "description": "Gateway and provider health."
+        },
+        {
+            "name": "Completions",
+            "description": "Chat completion and streaming operations."
+        },
+        {
+            "name": "Usage",
+            "description": "Internal usage accounting."
+        }
+    ],
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json",
 )
 
 

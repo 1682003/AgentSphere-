@@ -350,7 +350,7 @@ export default function Dashboard() {
       <div className="welcome-row">
         <div>
           <p className="eyebrow">YOUR AI WORKSPACE</p>
-          <h1>Workspace Overview <span style={{ color: "#7665eb" }}>✦</span></h1>
+          <h1>Workspace Overview <span style={{ color: "#7665eb" }}>âœ¦</span></h1>
           <p className="subtitle">Monitor your agents, workflows, knowledge and executions.</p>
         </div>
         <button style={primary} onClick={() => setModal("agent")}><Plus size={17} /> Create AI Agent</button>
@@ -362,7 +362,7 @@ export default function Dashboard() {
           return (
             <article className="stat-card" key={item.label}>
               <div className="stat-top"><span>{item.label}</span><Icon size={19} /></div>
-              <strong>{loading ? "…" : item.value}</strong>
+              <strong>{loading ? "â€¦" : item.value}</strong>
               <p>{item.detail}</p>
             </article>
           );
@@ -439,7 +439,7 @@ export default function Dashboard() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <strong style={{ display: "block", fontSize: 14 }}>{agent.name}</strong>
             <span style={{ color: "#85879a", fontSize: 12 }}>{agent.instructions}</span>
-            <div style={{ color: "#a0a1ae", fontSize: 10, marginTop: 5 }}>Model: {agent.model || "mock-model"} · {dateLabel(agent.createdAt)}</div>
+            <div style={{ color: "#a0a1ae", fontSize: 10, marginTop: 5 }}>Model: {agent.model || "mock-model"} Â· {dateLabel(agent.createdAt)}</div>
           </div>
           {statusBadge(agent.status)}
           <button title={agent.status === "active" ? "Pause" : "Resume"} style={secondary} disabled={busy} onClick={() => void updateAgent(agent)}>
@@ -464,7 +464,7 @@ export default function Dashboard() {
           <div className="agent-avatar"><Workflow size={19} /></div>
           <div style={{ flex: 1 }}>
             <strong style={{ display: "block", fontSize: 14 }}>{workflow.name}</strong>
-            <span style={{ color: "#85879a", fontSize: 12 }}>{Array.isArray(workflow.steps) ? workflow.steps.length : 0} steps · {dateLabel(workflow.createdAt)}</span>
+            <span style={{ color: "#85879a", fontSize: 12 }}>{Array.isArray(workflow.steps) ? workflow.steps.length : 0} steps Â· {dateLabel(workflow.createdAt)}</span>
           </div>
           {statusBadge(workflow.status)}
         </div>
@@ -500,7 +500,7 @@ export default function Dashboard() {
       <form onSubmit={uploadKnowledge} style={{ border: "1px dashed #b9b4ed", background: "#faf9ff", borderRadius: 12, padding: 22, marginBottom: 23 }}>
         <Upload size={27} color="#6452d9" />
         <h3 style={{ margin: "10px 0 5px", fontSize: 15 }}>Upload a knowledge document</h3>
-        <p style={{ color: "#85879a", fontSize: 12 }}>Supported formats: TXT, MD, PDF, CSV, JSON · Maximum 10 MB</p>
+        <p style={{ color: "#85879a", fontSize: 12 }}>Supported formats: TXT, MD, PDF, CSV, JSON Â· Maximum 10 MB</p>
         <input id="knowledge-file" type="file" accept=".txt,.md,.pdf,.csv,.json" onChange={e => setUploadFile(e.target.files?.[0] || null)} style={{ display: "block", margin: "15px 0" }} />
         <button style={primary} type="submit" disabled={busy || !uploadFile}><Upload size={15} /> Upload File</button>
       </form>
@@ -509,7 +509,7 @@ export default function Dashboard() {
           <div className="agent-avatar"><FileText size={19} /></div>
           <div style={{ flex: 1 }}>
             <strong style={{ display: "block", fontSize: 13 }}>{item.originalName || item.name || "Knowledge file"}</strong>
-            <span style={{ color: "#85879a", fontSize: 11 }}>{item.mimeType || "File"} · {Math.round((item.size || 0) / 1024)} KB · {dateLabel(item.createdAt)}</span>
+            <span style={{ color: "#85879a", fontSize: 11 }}>{item.mimeType || "File"} Â· {Math.round((item.size || 0) / 1024)} KB Â· {dateLabel(item.createdAt)}</span>
           </div>
           {statusBadge(item.status)}
         </div>
@@ -600,7 +600,7 @@ export default function Dashboard() {
             <form onSubmit={createWorkflow}>
               <label style={labelStyle}>Workflow name</label>
               <input style={field} required maxLength={100} value={workflowName} onChange={e => setWorkflowName(e.target.value)} placeholder="Lead qualification workflow" />
-              <label style={{ ...labelStyle, marginTop: 16 }}>Number of steps (1–50)</label>
+              <label style={{ ...labelStyle, marginTop: 16 }}>Number of steps (1â€“50)</label>
               <input style={field} type="number" min="1" max="50" value={workflowSteps} onChange={e => setWorkflowSteps(e.target.value)} />
               <button style={{ ...primary, width: "100%", marginTop: 20 }} disabled={busy}>Save Workflow Draft</button>
             </form>
@@ -711,7 +711,7 @@ export default function Dashboard() {
         <div className="workspace">
           <div className="workspace-avatar">AS</div>
           <div><strong>Demo Workspace</strong><span>{WORKSPACE}</span></div>
-          <span className="chevron">⌄</span>
+          <span className="chevron">âŒ„</span>
         </div>
 
         <p className="nav-heading">WORKSPACE</p>
@@ -731,7 +731,7 @@ export default function Dashboard() {
           <div className="plan-card">
             <div className="plan-title"><Zap size={15} /> Starter Plan</div>
             <div className="plan-progress"><span /></div>
-            <p>Usage preview · Demo environment</p>
+            <p>Usage preview Â· Demo environment</p>
           </div>
           <div className="profile">
             <div className="profile-avatar">AD</div>
@@ -768,7 +768,7 @@ export default function Dashboard() {
             </div>
           )}
 
-          {loading && <div style={{ color: "#77798d", fontSize: 12, marginBottom: 13 }}>Loading workspace records from API…</div>}
+          {loading && <div style={{ color: "#77798d", fontSize: 12, marginBottom: 13 }}>Loading workspace records from APIâ€¦</div>}
 
           {active === "Overview" && renderOverview()}
           {active === "AI Agents" && renderAgents()}
@@ -778,7 +778,7 @@ export default function Dashboard() {
           {active === "Executions" && renderExecutions()}
           {!["Overview", "AI Agents", "Workflows", "Knowledge", "Tools Registry", "Executions"].includes(active) && renderSimpleModule()}
 
-          <footer>AgentSphere © 2026 · Assessment 01 · Workspace data loaded through API</footer>
+          <footer>AgentSphere Â© 2026 Â· Assessment 01 Â· Workspace data loaded through API</footer>
         </div>
       </section>
 

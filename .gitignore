@@ -52,3 +52,5 @@ infra/nginx/certs/*
 backups/
 
 !.env.production.example
+
+evidence/assessment-15/

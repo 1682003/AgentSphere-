@@ -50,3 +50,5 @@ infra/nginx/certs/*
 
 # Database backups
 backups/
+
+!.env.production.example

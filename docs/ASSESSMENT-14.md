@@ -201,4 +201,3 @@ Production operations must additionally copy backups to secure off-server storag
 ### Scope and limitations
 
 The local deployment configuration and verification scripts are implemented. Public cloud deployment, real DNS, trusted TLS, external monitoring, off-server backup storage, and live production inference remain infrastructure-dependent acceptance items.
-
